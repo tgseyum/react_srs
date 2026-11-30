@@ -11,7 +11,8 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+//app.use(cors());
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
 app.use(express.json());
 app.use(cors({ origin: "http://localhost:5173", credentials: true }));
 
@@ -141,7 +142,7 @@ app.get("/api/students",requireAuth, async (req, res) => {
 
 //=========================================COURESE WRITE and READ================================
 
-app.post("/api/courses", async (req, res) => {
+app.post("/api/courses", requireAuth, async (req, res) => {
     try {
         const { course_code, course_name, description } = req.body;
         const sql = "INSERT INTO courses (course_code, course_name, description) VALUES (?, ?, ?)";
@@ -164,7 +165,7 @@ app.get("/api/courses", async (req, res) => {
 
 //=========================================ENROLLEMNTS READ AND WRITE=======================================
 
-app.post("/api/enrollments", async (req, res) => {
+app.post("/api/enrollments", requireAuth, async (req, res) => {
     try {
         const { student_id, course_id, enrollment_date } = req.body;
         const sql = "INSERT INTO enrollments (student_id, course_id, enrollment_date) VALUES (?, ?, ?)";
@@ -176,7 +177,7 @@ app.post("/api/enrollments", async (req, res) => {
     }
 });
 
-app.get("/api/enrollments", async (req, res) => {
+app.get("/api/enrollments", requireAuth, async (req, res) => {
     try {
         const [rows] = await pool.execute("SELECT * FROM enrollments");
         res.json(rows);

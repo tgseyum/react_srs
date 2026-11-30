@@ -1,43 +1,37 @@
-import React from "react";
-import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
-
+import { Routes, Route, Link } from "react-router-dom";
 import Home from "./pages/Home";
 import Signup from "./pages/Signup";
 import Signin from "./pages/Signin";
 import Students from "./pages/Students";
 import Courses from "./pages/Courses";
-import Enrollments from "./pages/Enrollments";
-
-function App() {
+import Enrolments from "./pages/Enrollments";
+import ProtectedRoute from "./auth/ProtectedRoute";
+import Logout from "./pages/Logout";
+import { useAuth } from "./auth/AuthContext";
+ function App() {
+    const { user } = useAuth();
     return (
-        <BrowserRouter>
-            <div>
-                <h1>Student Registration System</h1>
-
-                {/* ========== NAVIGATION ========== */}
-                <nav>
-                    <NavLink to="/">Home</NavLink> |{" "}
-                    <NavLink to="/signup">Signup</NavLink> |{" "}
-                    <NavLink to="/signin">Signin</NavLink> |{" "}
-                    <NavLink to="/students">Students</NavLink> |{" "}
-                    <NavLink to="/courses">Courses</NavLink> |{" "}
-                    <NavLink to="/enrollments">Enrollments</NavLink>
-                </nav>
-
-                <hr />
-
-                {/* ========== ROUTES ========== */}
-                <Routes>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/signup" element={<Signup />} />
-                    <Route path="/signin" element={<Signin />} />
-                    <Route path="/students" element={<Students />} />
-                    <Route path="/courses" element={<Courses />} />
-                    <Route path="/enrollments" element={<Enrollments />} />
-                    <Route path="*" element={<h2>Page Not Found</h2>} />
-                </Routes>
-            </div>
-        </BrowserRouter>
+        <div>
+            <h1>Student Registration System</h1>
+            <nav>
+                <Link to="/">Home</Link> | {" "}
+                <Link to="/signup">Signup</Link> | {" "}
+                {user ? <>
+                    <Link to="/students">Students</Link> | {" "}
+                    <Link to="/courses">Courses</Link> | {" "}
+                    <Link to="/enrollments">Enrolments</Link> | {" "}
+                    <Logout />
+                </> : <Link to="/signin">Signin</Link>}
+            </nav>
+            <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/signup" element={<Signup />} />
+                <Route path="/signin" element={<Signin />} />
+                <Route path="/students" element={<ProtectedRoute><Students /></ProtectedRoute>} />
+                <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
+                <Route path="/enrollments" element={<ProtectedRoute><Enrolments /></ProtectedRoute>} />
+            </Routes>
+        </div>
     );
 }
 
