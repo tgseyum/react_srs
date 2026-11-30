@@ -2,7 +2,9 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import bcrypt from "bcryptjs";
-import pool from "./config/db.js";
+import {pool} from "./config/db.js";
+import session from "express-session";
+import sessionStore from "./config/db.js";
 
 dotenv.config();
 
@@ -11,6 +13,35 @@ const PORT = process.env.PORT || 5000;
 
 app.use(cors());
 app.use(express.json());
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+
+//session operation
+app.use(session({
+    name: "student_registration_sid",
+    secret: process.env.SESSION_SECRET,
+    store: sessionStore,
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, secure: false, sameSite: "lax", maxAge: 1000 * 60 * 60 }
+}));
+
+function requireAuth(req, res, next) {
+    if (!req.session.user) return res.status(401).json({ message: "Please sign in first" });
+    next();
+}
+
+app.get("/api/profile", requireAuth, (req, res) => {
+    res.json({ user: req.session.user });
+});
+
+app.post("/api/logout", (req, res) => {
+    if (!req.session) return res.json({ message: "Already signed out" });
+    req.session.destroy((error) => {
+        if (error) return res.status(500).json({ message: "Logout failed" });
+        res.clearCookie("student_registration_sid", { httpOnly: true, sameSite: "lax", secure: false });
+        res.json({ message: "Logout successful" });
+    });
+});
 
 //==========================================USER SIGN UP and IN=============================
 app.post("/api/signup", async (req, res) => {
@@ -39,30 +70,55 @@ app.get("/api/users", async (req, res) => {
     }
 });
 
+// app.post("/api/signin", async (req, res) => {
+//     try {
+//         const { email, password } = req.body;
+//         const sql = "SELECT * FROM users WHERE email = ?";
+//         const [rows] = await pool.execute(sql, [email]);
+//         const user = rows[0];
+
+//         if (!user) {
+//             return res.status(401).json({ message: "Invalid email or password" });
+//         }
+
+//         const isMatch = await bcrypt.compare(password, user.password_hash);
+
+//         if (!isMatch) {
+//             return res.status(401).json({ message: "Invalid email or password" });
+//         }
+
+//         res.json({ message: "Signin successful", userId: user.user_id, email: user.email, role: user.role });
+//     } catch (error) {
+//         res.status(500).json({ message: "Signin failed", error: error.message });
+//     }
+// });
+
 app.post("/api/signin", async (req, res) => {
     try {
         const { email, password } = req.body;
-        const sql = "SELECT * FROM users WHERE email = ?";
-        const [rows] = await pool.execute(sql, [email]);
+        if (!email || !password) return res.status(400).json({ message: "Email and password are required" });
+
+        const [rows] = await pool.execute("SELECT user_id, email, password_hash, role FROM users WHERE email = ?", [email]);
         const user = rows[0];
-
-        if (!user) {
+        if (!user || !(await bcrypt.compare(password, user.password_hash))) {
             return res.status(401).json({ message: "Invalid email or password" });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password_hash);
-
-        if (!isMatch) {
-            return res.status(401).json({ message: "Invalid email or password" });
-        }
-
-        res.json({ message: "Signin successful", userId: user.user_id, email: user.email, role: user.role });
+        req.session.regenerate((error) => {
+            if (error) return res.status(500).json({ message: "Unable to create session" });
+            req.session.user = { userId: user.user_id, email: user.email, role: user.role };
+            req.session.save((saveError) => {
+                if (saveError) return res.status(500).json({ message: "Unable to save session" });
+                res.json({ message: "Signin successful", user: req.session.user });
+            });
+        });
     } catch (error) {
-        res.status(500).json({ message: "Signin failed", error: error.message });
+        console.error("Signin error:", error);
+        res.status(500).json({ message: "Signin failed" });
     }
 });
 //=======================================STUDENT WRITE and READ ========================================
-app.post("/api/students", async (req, res) => {
+app.post("/api/students", requireAuth, async (req, res) => {
     try {
         const { user_id, first_name, last_name, phone, address } = req.body;
         const sql = "INSERT INTO students (user_id, first_name, last_name, phone, address) VALUES (?, ?, ?, ?, ?)";
@@ -74,7 +130,7 @@ app.post("/api/students", async (req, res) => {
     }
 });
 
-app.get("/api/students", async (req, res) => {
+app.get("/api/students",requireAuth, async (req, res) => {
     try {
         const [rows] = await pool.execute("SELECT * FROM students");
         res.json(rows);

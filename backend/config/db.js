@@ -1,7 +1,9 @@
 import mysql from "mysql2/promise";
 import "dotenv/config";
+import MySQLStoreFactory from "express-mysql-session";
+import session from "express-session";
 
-const pool = mysql.createPool({
+export const pool = mysql.createPool({
     host: process.env.DB_HOST,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
@@ -11,4 +13,17 @@ const pool = mysql.createPool({
     queueLimit: 0
 });
 
-export default pool;
+// export default pool;
+
+const MySQLStore = MySQLStoreFactory(session);
+
+const sessionStore = new MySQLStore({
+    host: process.env.DB_HOST,
+    port: Number(process.env.DB_PORT || 3306),
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    createDatabaseTable: true
+});
+
+export default sessionStore
