@@ -35,6 +35,8 @@ app.get("/api/profile", requireAuth, (req, res) => {
     res.json({ user: req.session.user });
 });
 
+//http://localhost:5000/api/logout
+
 app.post("/api/logout", (req, res) => {
     if (!req.session) return res.json({ message: "Already signed out" });
     req.session.destroy((error) => {
@@ -43,6 +45,8 @@ app.post("/api/logout", (req, res) => {
         res.json({ message: "Logout successful" });
     });
 });
+//rest api routes
+
 
 //==========================================USER SIGN UP and IN=============================
 app.post("/api/signup", async (req, res) => {
@@ -153,7 +157,7 @@ app.post("/api/courses", requireAuth, async (req, res) => {
         res.status(500).json({ message: "Course creation failed", error: error.message });
     }
 });
-
+//URL = API = URI 
 app.get("/api/courses", async (req, res) => {
     try {
         const [rows] = await pool.execute("SELECT * FROM courses");
