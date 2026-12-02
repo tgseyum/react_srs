@@ -49,6 +49,7 @@ app.post("/api/logout", (req, res) => {
 
 
 //==========================================USER SIGN UP and IN=============================
+//http://localhost:5000/api/signup
 app.post("/api/signup", async (req, res) => {
     try {
         const { email, password, role } = req.body;
