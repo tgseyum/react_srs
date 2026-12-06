@@ -3,6 +3,7 @@ import "dotenv/config";
 import MySQLStoreFactory from "express-mysql-session";
 import session from "express-session";
 
+//express and msysql , thunderclient
 export const pool = mysql.createPool({
     host: process.env.DB_HOST,
     user: process.env.DB_USER,
@@ -17,6 +18,7 @@ export const pool = mysql.createPool({
 
 const MySQLStore = MySQLStoreFactory(session);
 
+//react and express
 const sessionStore = new MySQLStore({
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT || 3306),

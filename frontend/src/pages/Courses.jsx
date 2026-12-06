@@ -10,7 +10,7 @@ function Courses() {
 
     async function fetchCourses() {
         try {
-            const response = await fetch(`${API_URL}/courses`);
+            const response = await fetch(`http://localhost:5000/api/courses`);
             if (!response.ok) throw new Error("Unable to retrieve courses");
             const data = await response.json();
             setCourses(data);
