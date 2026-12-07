@@ -13,15 +13,12 @@ function Students() {
 
     // ========== FETCH STUDENTS ==========
     async function fetchStudents() {
-        try {
-            const response = await fetch(`${API_URL}/students`);
-            if (!response.ok) throw new Error("Unable to retrieve students");
-
-            const data = await response.json();
-            setStudents(data);
-        } catch (error) {
-            setMessage(error.message);
-        }
+        // Read the saved JWT and send it with the protected API request.
+        const token = localStorage.getItem("token");
+        const response = await fetch(`${API_URL}/students`, { headers: { Authorization: `Bearer ${token}` } });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Unable to load students");
+        setStudents(data);
     }
 
     useEffect(() => {

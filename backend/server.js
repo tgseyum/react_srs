@@ -5,7 +5,8 @@ import bcrypt from "bcryptjs";
 import {pool} from "./config/db.js";
 import session from "express-session";
 import sessionStore from "./config/db.js";
-
+import jwt from "jsonwebtoken";
+import verifyToken from "./middleware/verifyToken.js";
 dotenv.config();
 
 const app = express();
@@ -110,12 +111,14 @@ app.post("/api/signin", async (req, res) => {
             return res.status(401).json({ message: "Invalid email or password" });
         }
 
+          const token = jwt.sign({ userId: user.user_id, email: user.email, role: user.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || "1h" });
+
         req.session.regenerate((error) => {
             if (error) return res.status(500).json({ message: "Unable to create session" });
             req.session.user = { userId: user.user_id, email: user.email, role: user.role };
             req.session.save((saveError) => {
                 if (saveError) return res.status(500).json({ message: "Unable to save session" });
-                res.json({ message: "Signin successful", user: req.session.user });
+                res.json({ message: "Signin successful", user: req.session.user , token:token});
             });
         });
     } catch (error) {
@@ -136,7 +139,7 @@ app.post("/api/students", requireAuth, async (req, res) => {
     }
 });
 
-app.get("/api/students",requireAuth, async (req, res) => {
+app.get("/api/students",verifyToken, async (req, res) => {
     try {
         const [rows] = await pool.execute("SELECT * FROM students");
         res.json(rows);
@@ -147,7 +150,7 @@ app.get("/api/students",requireAuth, async (req, res) => {
 
 //=========================================COURESE WRITE and READ================================
 
-app.post("/api/courses", requireAuth, async (req, res) => {
+app.post("/api/courses", verifyToken, async (req, res) => {
     try {
         const { course_code, course_name, description } = req.body;
         const sql = "INSERT INTO courses (course_code, course_name, description) VALUES (?, ?, ?)";
@@ -159,7 +162,7 @@ app.post("/api/courses", requireAuth, async (req, res) => {
     }
 });
 //URL = API = URI 
-app.get("/api/courses", async (req, res) => {
+app.get("/api/courses", verifyToken, async (req, res) => {
     try {
         const [rows] = await pool.execute("SELECT * FROM courses");
         res.json(rows);
@@ -182,7 +185,7 @@ app.post("/api/enrollments", requireAuth, async (req, res) => {
     }
 });
 
-app.get("/api/enrollments", requireAuth, async (req, res) => {
+app.get("/api/enrollments", verifyToken, async (req, res) => {
     try {
         const [rows] = await pool.execute("SELECT * FROM enrollments");
         res.json(rows);

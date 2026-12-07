@@ -1,33 +1,28 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import API_URL from "../services/api";
+import { createContext, useContext, useState } from "react";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [token, setToken] = useState(localStorage.getItem("token"));
+    const [user, setUser] = useState(JSON.parse(localStorage.getItem("user") || "null"));
 
-    useEffect(() => {
-        async function checkSession() {
-            try {
-                const response = await fetch(`${API_URL}/profile`, { credentials: "include" });
-                if (response.ok) {
-                    const data = await response.json();
-                    setUser(data.user);
-                } else {
-                    setUser(null);
-                }
-            } catch (error) {
-                console.error("Unable to check session:", error);
-                setUser(null);
-            } finally {
-                setLoading(false);
-            }
-        }
-        checkSession();
-    }, []);
+    // Store authentication data and re-render components using this context.
+    function login(data) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        setToken(data.token);
+        setUser(data.user);
+    }
 
-    return <AuthContext.Provider value={{ user, setUser, loading }}>{children}</AuthContext.Provider>;
+    // Clear authentication data from storage and React state.
+    function logout() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        setToken(null);
+        setUser(null);
+    }
+
+    return <AuthContext.Provider value={{ token, user, login, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
